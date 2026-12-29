@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Upload, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import { IconFileTypePdf } from "@tabler/icons-react";
 
 type FileUploaderProps = {
   onChange: (files: File[]) => void;
   value?: File[];
   maxFiles?: number;
   maxSize?: number; // bytes
+  accept?: string;
 };
 
 export function FileUploader({
@@ -18,6 +20,7 @@ export function FileUploader({
   value = [],
   maxFiles = 5,
   maxSize = 4 * 1024 * 1024,
+  accept = "image/*",
 }: FileUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<Record<string, number>>({});
@@ -81,7 +84,7 @@ export function FileUploader({
           type="file"
           className="hidden"
           multiple
-          accept="image/*"
+          accept={accept}
           onChange={(e) => handleFileSelect(e.target.files)}
         />
       </div>
@@ -98,14 +101,18 @@ export function FileUploader({
               className="border border-border rounded-lg p-2 flex flex-col"
             >
               <div className="flex items-center gap-2">
-                <div className="w-18 h-14 bg-muted rounded-sm overflow-hidden">
-                  <Image
-                    width={18}
-                    height={14}
-                    alt={file.name}
-                    src={src}
-                    className="w-full h-full object-cover"
-                  />
+                <div className="w-18 h-14 bg-muted rounded-sm overflow-hidden flex items-center justify-center">
+                  {file.type.startsWith("image/") ? (
+                    <Image
+                      width={72}
+                      height={56}
+                      alt={file.name}
+                      src={URL.createObjectURL(file)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <IconFileTypePdf className="h-7 w-7 text-muted-foreground" />
+                  )}
                 </div>
 
                 <div className="flex-1 pr-1">
