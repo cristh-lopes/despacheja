@@ -1,74 +1,35 @@
 "use client";
 
 import * as React from "react";
+
 import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type UniqueIdentifier,
-} from "@dnd-kit/core";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
-import {
-  arrayMove,
-  SortableContext,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import {
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
-  IconCircleCheckFilled,
-  IconDotsVertical,
-  IconLayoutColumns,
-  IconLoader,
-  IconPlus,
-} from "@tabler/icons-react";
-import {
-  ColumnDef,
-  ColumnFiltersState,
+  type ColumnDef,
+  type SortingState,
+  type VisibilityState,
   flexRender,
   getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  SortingState,
   useReactTable,
-  VisibilityState,
 } from "@tanstack/react-table";
-import { toast } from "sonner";
-import { z } from "zod";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-
-import { Checkbox } from "@/components/ui/checkbox";
 
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Columns3,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import {
   Table,
   TableBody,
@@ -77,488 +38,497 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DraggableRow } from "../ui/datatable/draggable-row";
-import { DragHandle } from "../ui/datatable/drag-handle";
-import { TableCellViewer } from "../ui/datatable/table-cell-viewer";
-import { FormEdit } from "./form-edit";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+import { getServices } from "@/features/services/api/services.api";
+import type { Service } from "@/features/services/types/service";
+
+import { maskDocument } from "@/utils/masks";
 import { NewServiceModal } from "./new-service-modal";
 
-export const schema = z.object({
-  id: z.number(),
-  header: z.string(),
-  type: z.string(),
-  status: z.string(),
-  target: z.string(),
-  limit: z.string(),
-  reviewer: z.string(),
-});
+// Mantenha aqui o import atual do seu NewServiceModal.
 
-const columns: ColumnDef<z.infer<typeof schema>>[] = [
+const columns: ColumnDef<Service>[] = [
   {
-    id: "drag",
-    header: () => null,
-    cell: ({ row }) => <DragHandle id={row.original.id} />,
-  },
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div className="flex items-center justify-center">
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center">
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-  {
-    accessorKey: "header",
-    header: "Header",
-    cell: ({ row }) => {
-      return (
-        <TableCellViewer onSubimit={() => {}} header={row.original.header}>
-          <FormEdit header={row.original.header} />
-        </TableCellViewer>
-      );
-    },
-    enableHiding: false,
-  },
-  {
-    accessorKey: "type",
-    header: "Section Type",
-    cell: ({ row }) => (
-      <div className="w-32">
-        <Badge variant="outline" className="text-muted-foreground px-1.5">
-          {row.original.type}
-        </Badge>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => (
-      <Badge variant="outline" className="text-muted-foreground px-1.5">
-        {row.original.status === "Done" ? (
-          <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400" />
-        ) : (
-          <IconLoader />
-        )}
-        {row.original.status}
-      </Badge>
-    ),
-  },
-  {
-    accessorKey: "target",
-    header: () => <div className="w-full text-right">Target</div>,
-    cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
+    accessorKey: "plate",
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-3"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        <Label htmlFor={`${row.original.id}-target`} className="sr-only">
-          Target
-        </Label>
-        <Input
-          className="hover:bg-input/30 focus-visible:bg-background dark:hover:bg-input/30 dark:focus-visible:bg-input/30 h-8 w-16 border-transparent bg-transparent text-right shadow-none focus-visible:border dark:bg-transparent"
-          defaultValue={row.original.target}
-          id={`${row.original.id}-target`}
-        />
-      </form>
+        Placa
+        <ArrowUpDown className="ml-2 size-4" />
+      </Button>
     ),
-  },
-  {
-    accessorKey: "limit",
-    header: () => <div className="w-full text-right">Limit</div>,
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
+      <span className="font-semibold uppercase">{row.original.plate}</span>
+    ),
+  },
+  {
+    accessorKey: "fullName",
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-3"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        <Label htmlFor={`${row.original.id}-limit`} className="sr-only">
-          Limit
-        </Label>
-        <Input
-          className="hover:bg-input/30 focus-visible:bg-background dark:hover:bg-input/30 dark:focus-visible:bg-input/30 h-8 w-16 border-transparent bg-transparent text-right shadow-none focus-visible:border dark:bg-transparent"
-          defaultValue={row.original.limit}
-          id={`${row.original.id}-limit`}
-        />
-      </form>
+        Nome completo
+        <ArrowUpDown className="ml-2 size-4" />
+      </Button>
     ),
   },
   {
-    accessorKey: "reviewer",
-    header: "Reviewer",
-    cell: ({ row }) => {
-      const isAssigned = row.original.reviewer !== "Assign reviewer";
-
-      if (isAssigned) {
-        return row.original.reviewer;
-      }
-
-      return (
-        <>
-          <Label htmlFor={`${row.original.id}-reviewer`} className="sr-only">
-            Reviewer
-          </Label>
-          <Select>
-            <SelectTrigger
-              className="w-38 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
-              size="sm"
-              id={`${row.original.id}-reviewer`}
-            >
-              <SelectValue placeholder="Assign reviewer" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-              <SelectItem value="Jamik Tashpulatov">
-                Jamik Tashpulatov
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </>
-      );
-    },
+    accessorKey: "document",
+    header: "CPF/CNPJ",
+    cell: ({ row }) => (
+      <span className="tabular-nums">
+        {maskDocument(row.original.document)}
+      </span>
+    ),
   },
   {
-    id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <IconDotsVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>Make a copy</DropdownMenuItem>
-          <DropdownMenuItem>Favorite</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    accessorKey: "renavam",
+    header: "RENAVAM",
+  },
+  {
+    accessorKey: "chassi",
+    header: "Chassi",
   },
 ];
 
-export function DataTable({
-  data: initialData,
-}: {
-  data: z.infer<typeof schema>[];
-}) {
-  const [data, setData] = React.useState(() => initialData);
-  const [rowSelection, setRowSelection] = React.useState({});
+const columnLabels: Record<string, string> = {
+  plate: "Placa",
+  fullName: "Nome completo",
+  document: "CPF/CNPJ",
+  renavam: "RENAVAM",
+  chassi: "Chassi",
+};
+
+const views = [
+  { value: "todos", label: "Todos" },
+  { value: "prontos", label: "Prontos" },
+  { value: "estampagem", label: "Estampagem" },
+  { value: "em-andamento", label: "Em andamento" },
+  { value: "concluido", label: "Concluídos" },
+];
+
+export function DataTable() {
+  const [data, setData] = React.useState<Service[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const [view, setView] = React.useState("todos");
+  const [search, setSearch] = React.useState("");
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
   const [sorting, setSorting] = React.useState<SortingState>([]);
+
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
     pageSize: 10,
   });
-  const sortableId = React.useId();
-  const sensors = useSensors(
-    useSensor(MouseSensor, {}),
-    useSensor(TouchSensor, {}),
-    useSensor(KeyboardSensor, {})
-  );
 
-  const dataIds = React.useMemo<UniqueIdentifier[]>(
-    () => data?.map(({ id }) => id) || [],
-    [data]
-  );
+  // Busca os serviços na API
+  const loadServices = React.useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
 
+      const services = await getServices();
+
+      setData(services);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Não foi possível carregar os serviços.";
+
+      setError(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadServices();
+  }, [loadServices]);
+
+  // Configuração da tabela
   const table = useReactTable({
     data,
     columns,
+
     state: {
       sorting,
       columnVisibility,
-      rowSelection,
-      columnFilters,
       pagination,
+      globalFilter: search,
     },
+
     getRowId: (row) => row.id.toString(),
-    enableRowSelection: true,
-    onRowSelectionChange: setRowSelection,
+
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    onGlobalFilterChange: setSearch,
+
+    globalFilterFn: (row, _columnId, filterValue) => {
+      const term = String(filterValue ?? "")
+        .trim()
+        .toLocaleLowerCase("pt-BR");
+
+      if (!term) return true;
+
+      const service = row.original;
+      const numericTerm = term.replace(/\D/g, "");
+
+      const searchableFields = [
+        service.plate,
+        service.fullName,
+        service.document,
+        maskDocument(service.document),
+        service.renavam,
+        service.chassi,
+      ];
+
+      const matchesText = searchableFields.some((field) =>
+        String(field ?? "")
+          .toLocaleLowerCase("pt-BR")
+          .includes(term),
+      );
+
+      const matchesDocument =
+        numericTerm.length > 0 &&
+        service.document.replace(/\D/g, "").includes(numericTerm);
+
+      return matchesText || matchesDocument;
+    },
+
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
   });
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (active && over && active.id !== over.id) {
-      setData((data) => {
-        const oldIndex = dataIds.indexOf(active.id);
-        const newIndex = dataIds.indexOf(over.id);
-        return arrayMove(data, oldIndex, newIndex);
-      });
-    }
-  }
-
   return (
-    <Tabs defaultValue="todos" className="w-full flex-col justify-start gap-6">
-      <div className="flex items-center justify-between px-4 lg:px-6">
-        <Label htmlFor="view-selector" className="sr-only">
-          View
-        </Label>
-        <Select defaultValue="todos">
-          <SelectTrigger
-            className="flex w-fit @4xl/main:hidden"
-            size="sm"
-            id="view-selector"
-          >
-            <SelectValue placeholder="Seleciona a visualização" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos</SelectItem>
-            <SelectItem value="prontos">Prontos</SelectItem>
-            <SelectItem value="estampagem">Estampagem</SelectItem>
-            <SelectItem value="em-andamento">Em Andamento</SelectItem>
-            <SelectItem value="concluido">Em Andamento</SelectItem>
-          </SelectContent>
-        </Select>
-        <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
-          <TabsTrigger value="todos">Todos</TabsTrigger>
-          <TabsTrigger value="prontos">
-            Prontos <Badge variant="secondary">3</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="estampagem">
-            Estampagem <Badge variant="secondary">2</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="em-andamento">
-            Em Andamento <Badge variant="secondary">3</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="concluido">Concluídos</TabsTrigger>
+    <Tabs
+      value={view}
+      onValueChange={(value) => {
+        setView(value);
+      }}
+      className="w-full flex-col justify-start gap-6"
+    >
+      {/* Cabeçalho e filtros */}
+      <div className="flex items-center justify-between gap-4 px-4 lg:px-6">
+        {/* Seletor mobile */}
+        <div className="flex @4xl/main:hidden">
+          <Select value={view} onValueChange={setView}>
+            <SelectTrigger size="sm">
+              <SelectValue placeholder="Selecionar visualização" />
+            </SelectTrigger>
+
+            <SelectContent>
+              {views.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Abas desktop */}
+        <TabsList className="hidden @4xl/main:flex">
+          {views.map((item) => (
+            <TabsTrigger key={item.value} value={item.value}>
+              {item.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
+
+        {/* Ações */}
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void loadServices()}
+            disabled={isLoading}
+          >
+            <RefreshCw
+              className={`size-4 ${isLoading ? "animate-spin" : ""}`}
+            />
+            <span className="hidden lg:inline">Atualizar</span>
+          </Button>
+
+          <NewServiceModal>
+            <Button variant="outline" size="sm">
+              <Plus />
+              <span className="hidden lg:inline">Novo serviço</span>
+            </Button>
+          </NewServiceModal>
+        </div>
+      </div>
+
+      {/* Todos os serviços */}
+      <TabsContent
+        value="todos"
+        className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6"
+      >
+        {/* Busca e personalização */}
+        <div className="flex items-center justify-between gap-2">
+          <Input
+            placeholder="Buscar por placa, nome, documento ou RENAVAM..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPagination((previous) => ({
+                ...previous,
+                pageIndex: 0,
+              }));
+            }}
+            className="max-w-sm"
+          />
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
-                <IconLayoutColumns />
-                <span className="hidden lg:inline">Customizar Colunas</span>
-                <span className="lg:hidden">Columns</span>
-                <IconChevronDown />
+                <Columns3 />
+                <span className="hidden lg:inline">Customizar colunas</span>
+                <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
+
             <DropdownMenuContent align="end" className="w-56">
               {table
                 .getAllColumns()
                 .filter(
                   (column) =>
                     typeof column.accessorFn !== "undefined" &&
-                    column.getCanHide()
+                    column.getCanHide(),
                 )
-                .map((column) => {
-                  return (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                    >
-                      {column.id}
-                    </DropdownMenuCheckboxItem>
-                  );
-                })}
+                .map((column) => (
+                  <DropdownMenuCheckboxItem
+                    key={column.id}
+                    checked={column.getIsVisible()}
+                    onCheckedChange={(value) =>
+                      column.toggleVisibility(!!value)
+                    }
+                  >
+                    {columnLabels[column.id] ?? column.id}
+                  </DropdownMenuCheckboxItem>
+                ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <NewServiceModal>
-            <Button variant="outline" size="sm">
-              <IconPlus />
-              <span className="hidden lg:inline">Novo serviço</span>
-            </Button>
-          </NewServiceModal>
         </div>
-      </div>
-      <TabsContent
-        value="todos"
-        className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6"
-      >
+
+        {/* Tabela */}
         <div className="overflow-hidden rounded-lg border">
-          <DndContext
-            collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis]}
-            onDragEnd={handleDragEnd}
-            sensors={sensors}
-            id={sortableId}
-          >
-            <Table>
-              <TableHeader className="bg-muted sticky top-0 z-10">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => {
-                      return (
-                        <TableHead key={header.id} colSpan={header.colSpan}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody className="**:data-[slot=table-cell]:first:w-8">
-                {table.getRowModel().rows?.length ? (
-                  <SortableContext
-                    items={dataIds}
-                    strategy={verticalListSortingStrategy}
+          <Table>
+            <TableHeader className="bg-muted sticky top-0 z-10">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
                   >
-                    {table.getRowModel().rows.map((row) => (
-                      <DraggableRow key={row.id} row={row} />
+                    Carregando serviços...
+                  </TableCell>
+                </TableRow>
+              ) : error ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    <div className="flex flex-col items-center gap-2">
+                      <span className="text-destructive">{error}</span>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void loadServices()}
+                      >
+                        Tentar novamente
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </TableCell>
                     ))}
-                  </SortableContext>
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      Sem resultados.
-                    </TableCell>
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </DndContext>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    {search
+                      ? "Nenhum serviço encontrado para essa busca."
+                      : "Nenhum serviço cadastrado."}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </div>
-        <div className="flex items-center justify-between px-4">
-          <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-            {table.getFilteredSelectedRowModel().rows.length} de{" "}
-            {table.getFilteredRowModel().rows.length} linha(s) selecionadas.
+
+        {/* Paginação */}
+        <div className="flex items-center justify-between px-2">
+          <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
+            {table.getFilteredRowModel().rows.length} serviço(s)
           </div>
-          <div className="flex w-full items-center gap-8 lg:w-fit">
+
+          <div className="flex w-full items-center gap-4 lg:w-fit">
             <div className="hidden items-center gap-2 lg:flex">
-              <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                Linhas por página
-              </Label>
+              <Label htmlFor="rows-per-page">Linhas por página</Label>
+
               <Select
                 value={`${table.getState().pagination.pageSize}`}
-                onValueChange={(value) => {
-                  table.setPageSize(Number(value));
-                }}
+                onValueChange={(value) => table.setPageSize(Number(value))}
               >
                 <SelectTrigger size="sm" className="w-20" id="rows-per-page">
-                  <SelectValue
-                    placeholder={table.getState().pagination.pageSize}
-                  />
+                  <SelectValue />
                 </SelectTrigger>
+
                 <SelectContent side="top">
-                  {[10, 20, 30, 40, 50].map((pageSize) => (
-                    <SelectItem key={pageSize} value={`${pageSize}`}>
-                      {pageSize}
+                  {[10, 20, 30, 40, 50].map((size) => (
+                    <SelectItem key={size} value={`${size}`}>
+                      {size}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex w-fit items-center justify-center text-sm font-medium">
+
+            <div className="text-sm font-medium">
               Página {table.getState().pagination.pageIndex + 1} de{" "}
-              {table.getPageCount()}
+              {Math.max(table.getPageCount(), 1)}
             </div>
+
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
               <Button
                 variant="outline"
-                className="hidden h-8 w-8 p-0 lg:flex"
+                size="icon"
+                className="hidden size-8 lg:flex"
                 onClick={() => table.setPageIndex(0)}
                 disabled={!table.getCanPreviousPage()}
               >
-                <span className="sr-only">Ir para primeira página</span>
-                <IconChevronsLeft />
+                <ChevronsLeft />
               </Button>
+
               <Button
                 variant="outline"
-                className="size-8"
                 size="icon"
+                className="size-8"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
               >
-                <span className="sr-only">Ir para página anterior</span>
-                <IconChevronLeft />
+                <ChevronLeft />
               </Button>
+
               <Button
                 variant="outline"
-                className="size-8"
                 size="icon"
+                className="size-8"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
               >
-                <span className="sr-only">Ir para próxima página</span>
-                <IconChevronRight />
+                <ChevronRight />
               </Button>
+
               <Button
                 variant="outline"
-                className="hidden size-8 lg:flex"
                 size="icon"
-                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                className="hidden size-8 lg:flex"
+                onClick={() =>
+                  table.setPageIndex(Math.max(table.getPageCount() - 1, 0))
+                }
                 disabled={!table.getCanNextPage()}
               >
-                <span className="sr-only">Ir para última página</span>
-                <IconChevronsRight />
+                <ChevronsRight />
               </Button>
             </div>
           </div>
         </div>
       </TabsContent>
-      <TabsContent value="prontos" className="flex flex-col px-4 lg:px-6">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+
+      {/* Status: implementação futura */}
+      <TabsContent value="prontos" className="px-4 lg:px-6">
+        <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed">
+          <p className="text-sm text-muted-foreground">
+            Filtro de serviços prontos será implementado.
+          </p>
+        </div>
       </TabsContent>
-      <TabsContent value="estampagem" className="flex flex-col px-4 lg:px-6">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+
+      <TabsContent value="estampagem" className="px-4 lg:px-6">
+        <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed">
+          <p className="text-sm text-muted-foreground">
+            Filtro de serviços em estampagem será implementado.
+          </p>
+        </div>
       </TabsContent>
-      <TabsContent value="em-andamento" className="flex flex-col px-4 lg:px-6">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+
+      <TabsContent value="em-andamento" className="px-4 lg:px-6">
+        <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed">
+          <p className="text-sm text-muted-foreground">
+            Filtro de serviços em andamento será implementado.
+          </p>
+        </div>
       </TabsContent>
-      <TabsContent value="concluido" className="flex flex-col px-4 lg:px-6">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+
+      <TabsContent value="concluido" className="px-4 lg:px-6">
+        <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed">
+          <p className="text-sm text-muted-foreground">
+            Filtro de serviços concluídos será implementado.
+          </p>
+        </div>
       </TabsContent>
     </Tabs>
   );
