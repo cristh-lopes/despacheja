@@ -34,6 +34,10 @@ export function createService(data: ServiceTransfer, daeFile?: File) {
   });
 }
 
+export async function deleteService(id: string | number) {
+  return apiFetch<ServiceTransfer>(`/services/${id}`, { method: "DELETE" });
+}
+
 export async function extractDae(file: File) {
   const formData = new FormData();
 
