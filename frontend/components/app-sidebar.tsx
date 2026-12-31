@@ -11,6 +11,7 @@ import {
   IconSearch,
   IconSettings,
   IconUserSearch,
+  IconDatabaseCog
 } from "@tabler/icons-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -39,6 +40,11 @@ const data = {
       title: "Dashboard",
       url: "/dashboard",
       icon: IconDashboard,
+    },
+    {
+      title: "Parâmetros",
+      url: "/parametros",
+      icon: IconDatabaseCog,
     },
     {
       title: "Serviços",
