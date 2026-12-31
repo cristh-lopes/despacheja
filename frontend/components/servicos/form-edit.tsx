@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 interface FormEditProps {
   service: Service;
   mode: "view" | "edit";
-  onSave: (data: Partial<Service>) => void;
+  onSave: (data: Partial<Service>) => Promise<void>;
   onCancel: () => void;
   onDelete: () => void;
 }
@@ -25,7 +25,7 @@ const statusOptions = [
   { id: "REJECTED", label: "Retornou" },
   { id: "STARTED", label: "Iniciado" },
   { id: "DELIVERED", label: "Entregue" },
-]
+] as const;
 
 export function FormEdit({
   service,
@@ -40,20 +40,28 @@ export function FormEdit({
     plate: service.plate ?? "",
     renavam: service.renavam ?? "",
     chassi: service.chassi ?? "",
-    status: service.status ?? "PENDING",
+    status: service.status ?? "STARTED",
   });
+
+  const [isSaving, setIsSaving] = useState(false);
 
   const isView = mode === "view";
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    onSave({
-      ...formData,
-      plate: formData.plate.toUpperCase(),
-    });
+    try {
+      setIsSaving(true);
 
-    onCancel();
+      await onSave({
+        ...formData,
+        plate: formData.plate.toUpperCase(),
+      });
+    } catch (error) {
+      console.error("Erro ao salvar serviço:", error);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -83,8 +91,6 @@ export function FormEdit({
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-
-
         <div className="flex flex-col gap-3">
           <Label htmlFor="plate">Placa</Label>
           <Input
@@ -123,9 +129,19 @@ export function FormEdit({
 
       <div className="flex flex-col gap-3">
         <Label htmlFor="status">Status</Label>
-        <Select defaultValue={formData.status}>
+
+        <Select
+          value={formData.status}
+          onValueChange={(value) =>
+            setFormData((previous) => ({
+              ...previous,
+              status: value as Service["status"],
+            }))
+          }
+          disabled={isView}
+        >
           <SelectTrigger id="status" className="w-full">
-            <SelectValue placeholder="Select a status" />
+            <SelectValue placeholder="Selecione um status" />
           </SelectTrigger>
           <SelectContent>
             {statusOptions.map((option) => (
@@ -137,29 +153,38 @@ export function FormEdit({
         </Select>
       </div>
 
-      <DrawerFooter className="p-0 flex flex-col gap-2">
+      <DrawerFooter className="flex flex-col gap-2 p-0">
         <Button
           type="button"
           variant="outline"
           className="w-full"
           onClick={onCancel}
+          disabled={isSaving}
         >
           Cancelar
         </Button>
 
-        {!isView && (<>
-          <Button
-            type="button"
-            variant="destructive"
-            className="w-full"
-            onClick={onDelete}
-          >
-            Excluir serviço
-          </Button>
-          <Button type="submit" className="w-full">
-            Salvar alterações
-          </Button>
-        </>)}
+        {!isView && (
+          <>
+            <Button
+              type="button"
+              variant="destructive"
+              className="w-full"
+              onClick={onDelete}
+              disabled={isSaving}
+            >
+              Excluir serviço
+            </Button>
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isSaving}
+            >
+              {isSaving ? "Salvando..." : "Salvar alterações"}
+            </Button>
+          </>
+        )}
       </DrawerFooter>
     </form>
   );

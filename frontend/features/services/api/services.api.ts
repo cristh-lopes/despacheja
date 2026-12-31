@@ -34,6 +34,26 @@ export function createService(data: ServiceTransfer, daeFile?: File) {
   });
 }
 
+export function updateService(
+  id: string | number,
+  data: ServiceTransfer,
+) {
+  const payload = {
+    fullName: data.fullName,
+    document: data.document.replace(/\D/g, ""),
+    plate: data.plate.toUpperCase(),
+    renavam: data.renavam,
+    chassi: data.chassi,
+    status: data.status,
+  };
+
+  return apiFetch<Service>(`/services/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+
 export async function deleteService(id: string | number) {
   return apiFetch<ServiceTransfer>(`/services/${id}`, { method: "DELETE" });
 }

@@ -61,7 +61,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { deleteService, getServices } from "@/features/services/api/services.api";
+import { deleteService, getServices, updateService } from "@/features/services/api/services.api";
 import type { Service } from "@/features/services/types/service";
 
 import { maskDocument } from "@/utils/masks";
@@ -372,18 +372,32 @@ export function DataTable() {
     }
   }
 
-  const handleSaveService = (updatedData: Partial<Service>) => {
+  const handleSaveService = async (updatedData: Partial<Service>) => {
     if (!selectedService) return;
+
+    const payload = {
+      fullName: updatedData.fullName ?? selectedService.fullName,
+      document: updatedData.document ?? selectedService.document,
+      plate: updatedData.plate ?? selectedService.plate,
+      renavam: updatedData.renavam ?? selectedService.renavam,
+      chassi: updatedData.chassi ?? selectedService.chassi,
+      status: updatedData.status ?? selectedService.status,
+    };
+
+    const updatedService = await updateService(
+      selectedService.id,
+      payload,
+    );
 
     setData((previous) =>
       previous.map((service) =>
         service.id === selectedService.id
-          ? { ...service, ...updatedData }
+          ? updatedService
           : service,
       ),
     );
 
-    setSelectedService(null);
+    handleClose();
   };
 
   const columns = React.useMemo(

@@ -1,5 +1,15 @@
 import { z } from "zod";
 
+export const serviceStatusSchema = z.enum([
+  "DONE",
+  "PENDING",
+  "INSPECTION",
+  "REJECTED",
+  "REGISTERING",
+  "DELIVERED",
+  "STARTED",
+]);
+
 export const autoCompleteTransferSchema = z.object({
   files: z
     .array(z.instanceof(File))
@@ -18,8 +28,10 @@ export const serviceSchema = z.object({
   plate: z.string().min(1, "Placa obrigatória"),
   renavam: z.string().min(1, "RENAVAM obrigatório"),
   chassi: z.string().min(1, "Chassi obrigatório"),
+  status: serviceStatusSchema.default("STARTED"),
 });
 
 // Tipos inferidos automaticamente pelo Zod
+export type ServiceStatus = z.infer<typeof serviceStatusSchema>;
 export type ServiceTransfer = z.infer<typeof serviceSchema>;
 export type AutoCompleteTransfer = z.infer<typeof autoCompleteTransferSchema>;
