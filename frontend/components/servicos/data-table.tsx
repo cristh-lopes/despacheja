@@ -60,7 +60,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { getServices } from "@/features/services/api/services.api";
+import { deleteService, getServices } from "@/features/services/api/services.api";
 import type { Service } from "@/features/services/types/service";
 
 import { maskDocument } from "@/utils/masks";
@@ -272,7 +272,24 @@ export function DataTable() {
   }
 
   async function handleDeleteService(id: Service["id"]) {
-    // Implementar chamada DELETE à API.
+    try {
+      await deleteService(id);
+
+      setData((previous) =>
+        previous.filter((service) => service.id !== id),
+      );
+
+      setRowSelection((previous) => {
+        const updated = { ...previous };
+        delete updated[id.toString()];
+        return updated;
+      });
+
+      handleClose();
+    } catch (err) {
+      console.error("Erro ao excluir serviço:", err);
+      throw err;
+    }
   }
 
   const handleSaveService = (updatedData: Partial<Service>) => {
