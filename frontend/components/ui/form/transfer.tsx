@@ -1,9 +1,10 @@
 "use client";
 
-import { Form, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -22,29 +23,21 @@ import {
   extractDae,
 } from "@/features/services/api/services.api";
 
-// const STATES = [{ label: "Minas Gerais", value: "MG" }];
-
-// const CITIES = [
-//   { label: "Ipatinga", value: "Ipatinga" },
-//   { label: "Santana do Paraíso", value: "Santana do Paraíso" },
-// ];
-
 type ServiceTransfer = z.infer<typeof serviceSchema>;
 
 export default function TransferForm() {
+  const router = useRouter();
   const form = useForm<ServiceTransfer>({
     resolver: zodResolver(serviceSchema),
     defaultValues: {} as ServiceTransfer,
   });
 
-  const autoCompleteForm = useForm({
+  const autoCompleteForm = useForm<AutoCompleteTransfer>({
     resolver: zodResolver(autoCompleteTransferSchema),
+    defaultValues: { files: [] },
   });
 
-  // ----------------------------------------------------
-  // AUTOCOMPLETE → PREENCHE O FORM PRINCIPAL
-  // ----------------------------------------------------
-  async function autoComplete({ data }: { data: AutoCompleteTransfer }) {
+  async function autoComplete(data: AutoCompleteTransfer) {
     const file = data.files?.[0];
 
     if (!file) {
@@ -79,16 +72,18 @@ export default function TransferForm() {
     }
   }
 
-  async function onSubmit({ data }: { data: ServiceTransfer }) {
+  async function onSubmit(data: ServiceTransfer) {
     try {
       const daeFile = autoCompleteForm.getValues("files")?.[0];
 
-      const result = await createService(data, daeFile);
+      await createService(data, daeFile);
 
       toast.success("Serviço cadastrado com sucesso!");
 
       form.reset();
       autoCompleteForm.reset();
+
+      router.push("/servicos");
     } catch (error) {
       console.error("Erro ao cadastrar serviço:", error);
 
@@ -107,10 +102,9 @@ export default function TransferForm() {
 
   return (
     <>
-      <Form
+      <form
         className="space-y-10 max-w-4xl mx-auto pt-10 w-full"
-        onSubmit={autoComplete}
-        {...autoCompleteForm}
+        onSubmit={autoCompleteForm.handleSubmit(autoComplete)}
       >
         <div className="border p-4 rounded-xl space-y-4">
           <div>
@@ -127,6 +121,7 @@ export default function TransferForm() {
             onChange={(files) =>
               autoCompleteForm.setValue("files", files, {
                 shouldValidate: true,
+                shouldDirty: true,
               })
             }
             accept=".pdf"
@@ -135,18 +130,28 @@ export default function TransferForm() {
           />
 
           <FieldError>
-            {autoCompleteForm.formState.errors.files?.message as string}
+            {autoCompleteForm.formState.errors.files?.message as string | undefined}
           </FieldError>
 
-          <Button type="submit" className="w-full">
-            Auto completar formulário
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={autoCompleteForm.formState.isSubmitting}
+          >
+            {autoCompleteForm.formState.isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Extraindo dados...
+              </>
+            ) : (
+              "Auto completar formulário"
+            )}
           </Button>
         </div>
-      </Form>
-      <Form
+      </form>
+      <form
         className="space-y-10 max-w-4xl mx-auto pb-10 w-full"
-        onSubmit={onSubmit}
-        {...form}
+        onSubmit={form.handleSubmit(onSubmit)}
       >
         <div className="border p-6 rounded-xl">
           <h2 className="text-xl font-semibold mb-4">Dados do veículo</h2>
@@ -161,7 +166,6 @@ export default function TransferForm() {
                     onChange: (e) =>
                       (e.target.value = maskPlate(e.target.value)),
                   })}
-                  required
                 />
                 <FieldError>{form.formState.errors.plate?.message}</FieldError>
               </Field>
@@ -227,39 +231,6 @@ export default function TransferForm() {
           </div>
         </div>
 
-        {/*
-        <div className="space-y-4 border p-6 rounded-xl">
-          <h2 className="text-xl font-semibold mb-4">Contato</h2>
-
-          <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-6">
-              <Field>
-                <FieldLabel>Nome</FieldLabel>
-                <Input {...form.register("contact.name")} placeholder="Nome" />
-                <FieldError>
-                  {form.formState.errors.contact?.name?.message}
-                </FieldError>
-              </Field>
-            </div>
-            <div className="col-span-6">
-              <Field>
-                <FieldLabel>Telefone</FieldLabel>
-                <Input
-                  placeholder="Telefone"
-                  {...form.register("contact.phone", {
-                    onChange: (e) =>
-                      (e.target.value = maskPhone(e.target.value)),
-                  })}
-                />
-                <FieldError>
-                  {form.formState.errors.contact?.phone?.message}
-                </FieldError>
-              </Field>
-            </div>
-          </div>
-        </div>
-        */}
-
         <Button
           type="submit"
           className="w-full h-10 text-md"
@@ -274,7 +245,7 @@ export default function TransferForm() {
             "Cadastrar serviço"
           )}
         </Button>
-      </Form>
+      </form>
     </>
   );
 }
