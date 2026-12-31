@@ -6,6 +6,7 @@ import {
   type ColumnDef,
   type SortingState,
   type VisibilityState,
+  type RowSelectionState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -22,13 +23,16 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Columns3,
+  FileSymlink,
   Plus,
   RefreshCw,
+  SquarePen,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import {
   Table,
@@ -61,59 +65,165 @@ import type { Service } from "@/features/services/types/service";
 
 import { maskDocument } from "@/utils/masks";
 import { NewServiceModal } from "./new-service-modal";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import Link from "next/link";
+import { FormEdit } from "./form-edit";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "../ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // Mantenha aqui o import atual do seu NewServiceModal.
 
-const columns: ColumnDef<Service>[] = [
-  {
-    accessorKey: "plate",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-3"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Placa
-        <ArrowUpDown className="ml-2 size-4" />
-      </Button>
-    ),
-    cell: ({ row }) => (
-      <span className="font-semibold uppercase">{row.original.plate}</span>
-    ),
-  },
-  {
-    accessorKey: "fullName",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-3"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Nome completo
-        <ArrowUpDown className="ml-2 size-4" />
-      </Button>
-    ),
-  },
-  {
-    accessorKey: "document",
-    header: "CPF/CNPJ",
-    cell: ({ row }) => (
-      <span className="tabular-nums">
-        {maskDocument(row.original.document)}
-      </span>
-    ),
-  },
-  {
-    accessorKey: "renavam",
-    header: "RENAVAM",
-  },
-  {
-    accessorKey: "chassi",
-    header: "Chassi",
-  },
-];
+function getColumns(
+  onEdit: (service: Service) => void,
+): ColumnDef<Service>[] {
+  return [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label="Selecionar todos os serviços da página"
+          />
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label={`Selecionar serviço de ${row.original.fullName}`}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      id: "acoes",
+      header: "",
+      enableHiding: false,
+      cell: ({ row }) => {
+        const service = row.original;
+        const hasDocument = Boolean(service.daeName);
+
+        return (
+          <div className="flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Link
+                    href="#"
+                    aria-label={
+                      hasDocument
+                        ? `Visualizar ${service.daeName}`
+                        : "Documento indisponível"
+                    }
+                    aria-disabled={!hasDocument}
+                    tabIndex={hasDocument ? 0 : -1}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (!hasDocument) event.preventDefault();
+                    }}
+                    className={`inline-flex size-8 items-center justify-center rounded-md transition-colors ${hasDocument
+                      ? "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      : "cursor-not-allowed text-muted-foreground/30"
+                      }`}
+                  >
+                    <FileSymlink className="size-4" />
+                  </Link>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {hasDocument ? service.daeName : "Documento indisponível"}
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Editar serviço de ${service.fullName}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onEdit(service);
+                  }}
+                  className="size-8 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                >
+                  <SquarePen className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Editar serviço</TooltipContent>
+            </Tooltip>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "document",
+      header: "CPF/CNPJ",
+      cell: ({ row }) => (
+        <span className="tabular-nums">
+          {maskDocument(row.original.document)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "fullName",
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-3"
+          onClick={(event) => {
+            event.stopPropagation();
+            column.toggleSorting(column.getIsSorted() === "asc");
+          }}
+        >
+          Nome completo
+          <ArrowUpDown className="ml-2 size-4" />
+        </Button>
+      ),
+    },
+    {
+      accessorKey: "plate",
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-3"
+          onClick={(event) => {
+            event.stopPropagation();
+            column.toggleSorting(column.getIsSorted() === "asc");
+          }}
+        >
+          Placa
+          <ArrowUpDown className="ml-2 size-4" />
+        </Button>
+      ),
+      cell: ({ row }) => (
+        <span className="font-semibold uppercase">{row.original.plate}</span>
+      ),
+    },
+    {
+      accessorKey: "renavam",
+      header: "RENAVAM",
+    },
+    {
+      accessorKey: "chassi",
+      header: "Chassi",
+    },
+  ];
+}
 
 const columnLabels: Record<string, string> = {
   plate: "Placa",
@@ -141,6 +251,48 @@ export function DataTable() {
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
   const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [rowSelection, setRowSelection] =
+    React.useState<RowSelectionState>({});
+  const [selectedService, setSelectedService] =
+    React.useState<Service | null>(null);
+  const [formMode, setFormMode] = React.useState<"view" | "edit">("view");
+  const isMobile = useIsMobile();
+
+  const openService = React.useCallback(
+    (service: Service, mode: "view" | "edit" = "view") => {
+      setSelectedService(service);
+      setFormMode(mode);
+    },
+    [],
+  );
+
+  function handleClose() {
+    setSelectedService(null);
+    setFormMode("view");
+  }
+
+  async function handleDeleteService(id: Service["id"]) {
+    // Implementar chamada DELETE à API.
+  }
+
+  const handleSaveService = (updatedData: Partial<Service>) => {
+    if (!selectedService) return;
+
+    setData((previous) =>
+      previous.map((service) =>
+        service.id === selectedService.id
+          ? { ...service, ...updatedData }
+          : service,
+      ),
+    );
+
+    setSelectedService(null);
+  };
+
+  const columns = React.useMemo(
+    () => getColumns((service) => openService(service, "edit")),
+    [openService],
+  );
 
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -182,11 +334,14 @@ export function DataTable() {
       columnVisibility,
       pagination,
       globalFilter: search,
+      rowSelection,
     },
 
     getRowId: (row) => row.id.toString(),
 
     onSortingChange: setSorting,
+    onRowSelectionChange: setRowSelection,
+    enableRowSelection: true,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onGlobalFilterChange: setSearch,
@@ -351,9 +506,9 @@ export function DataTable() {
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -391,7 +546,12 @@ export function DataTable() {
                 </TableRow>
               ) : table.getRowModel().rows.length ? (
                 table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() ? "selected" : undefined}
+                    className="cursor-pointer"
+                    onClick={() => openService(row.original, "view")}
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id}>
                         {flexRender(
@@ -421,7 +581,7 @@ export function DataTable() {
         {/* Paginação */}
         <div className="flex items-center justify-between px-2">
           <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
-            {table.getFilteredRowModel().rows.length} serviço(s)
+            {table.getFilteredSelectedRowModel().rows.length} selecionado(s) de {table.getFilteredRowModel().rows.length} serviço(s)
           </div>
 
           <div className="flex w-full items-center gap-4 lg:w-fit">
@@ -530,6 +690,38 @@ export function DataTable() {
           </p>
         </div>
       </TabsContent>
+
+      <Drawer
+        direction={isMobile ? "bottom" : "right"}
+        open={!!selectedService}
+        onOpenChange={(open) => {
+          if (!open) handleClose();
+        }}
+      >
+        <DrawerContent>
+          <DrawerHeader className="gap-1">
+            <DrawerTitle>
+              {selectedService?.fullName}
+            </DrawerTitle>
+            <DrawerDescription>
+              Detalhes do serviço
+            </DrawerDescription>
+          </DrawerHeader>
+
+          <div className="flex flex-col gap-4 overflow-y-auto px-4 text-sm">
+            {selectedService && (
+              <FormEdit
+                key={selectedService.id}
+                service={selectedService}
+                mode={formMode}
+                onSave={handleSaveService}
+                onCancel={handleClose}
+                onDelete={() => handleDeleteService(selectedService.id)}
+              />
+            )}
+          </div>
+        </DrawerContent>
+      </Drawer>
     </Tabs>
   );
 }

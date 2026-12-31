@@ -1,82 +1,138 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import type { Service } from "@/features/services/types/service";
+
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Button } from "../ui/button";
+import { DrawerFooter } from "../ui/drawer";
 
-export function FormEdit({ header }: { header: string }) {
+interface FormEditProps {
+  service: Service;
+  mode: "view" | "edit";
+  onSave: (data: Partial<Service>) => void;
+  onCancel: () => void;
+  onDelete: () => void;
+}
+
+export function FormEdit({
+  service,
+  mode,
+  onSave,
+  onCancel,
+  onDelete,
+}: FormEditProps) {
+  const [formData, setFormData] = useState({
+    fullName: service.fullName ?? "",
+    document: service.document ?? "",
+    plate: service.plate ?? "",
+    renavam: service.renavam ?? "",
+    chassi: service.chassi ?? "",
+  });
+
+  const isView = mode === "view";
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    onSave({
+      ...formData,
+      plate: formData.plate.toUpperCase(),
+    });
+
+    onCancel();
+  }
+
   return (
-    <form className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <Label htmlFor="header">Header</Label>
-        <Input id="header" defaultValue={header} />
+        <Label htmlFor="fullName">Nome completo</Label>
+        <Input
+          id="fullName"
+          value={formData.fullName}
+          onChange={(e) =>
+            setFormData({ ...formData, fullName: e.target.value })
+          }
+          readOnly={isView}
+        />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="type">Type</Label>
-          <Select defaultValue={"type"}>
-            <SelectTrigger id="type" className="w-full">
-              <SelectValue placeholder="Select a type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Table of Contents">
-                Table of Contents
-              </SelectItem>
-              <SelectItem value="Executive Summary">
-                Executive Summary
-              </SelectItem>
-              <SelectItem value="Technical Approach">
-                Technical Approach
-              </SelectItem>
-              <SelectItem value="Design">Design</SelectItem>
-              <SelectItem value="Capabilities">Capabilities</SelectItem>
-              <SelectItem value="Focus Documents">Focus Documents</SelectItem>
-              <SelectItem value="Narrative">Narrative</SelectItem>
-              <SelectItem value="Cover Page">Cover Page</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="status">Status</Label>
-          <Select defaultValue={"Done"}>
-            <SelectTrigger id="status" className="w-full">
-              <SelectValue placeholder="Select a status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Done">Done</SelectItem>
-              <SelectItem value="In Progress">In Progress</SelectItem>
-              <SelectItem value="Not Started">Not Started</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="target">Target</Label>
-          <Input id="target" defaultValue={"target"} />
-        </div>
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="limit">Limit</Label>
-          <Input id="limit" defaultValue={0} />
-        </div>
-      </div>
+
       <div className="flex flex-col gap-3">
-        <Label htmlFor="reviewer">Reviewer</Label>
-        <Select defaultValue={"Reviewer"}>
-          <SelectTrigger id="reviewer" className="w-full">
-            <SelectValue placeholder="Select a reviewer" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-            <SelectItem value="Jamik Tashpulatov">Jamik Tashpulatov</SelectItem>
-            <SelectItem value="Emily Whalen">Emily Whalen</SelectItem>
-          </SelectContent>
-        </Select>
+        <Label htmlFor="document">CPF/CNPJ</Label>
+        <Input
+          id="document"
+          value={formData.document}
+          onChange={(e) =>
+            setFormData({ ...formData, document: e.target.value })
+          }
+          readOnly={isView}
+        />
       </div>
+
+      <div className="grid grid-cols-2 gap-4">
+
+
+        <div className="flex flex-col gap-3">
+          <Label htmlFor="plate">Placa</Label>
+          <Input
+            id="plate"
+            value={formData.plate}
+            onChange={(e) =>
+              setFormData({ ...formData, plate: e.target.value })
+            }
+            readOnly={isView}
+          />
+        </div>
+        <div className="flex flex-col gap-3">
+          <Label htmlFor="renavam">RENAVAM</Label>
+          <Input
+            id="renavam"
+            value={formData.renavam}
+            onChange={(e) =>
+              setFormData({ ...formData, renavam: e.target.value })
+            }
+            readOnly={isView}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <Label htmlFor="chassi">Chassi</Label>
+        <Input
+          id="chassi"
+          value={formData.chassi}
+          onChange={(e) =>
+            setFormData({ ...formData, chassi: e.target.value })
+          }
+          readOnly={isView}
+        />
+      </div>
+
+      <DrawerFooter className="p-0 flex flex-col gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={onCancel}
+        >
+          Cancelar
+        </Button>
+
+        {!isView && (<>
+          <Button
+            type="button"
+            variant="destructive"
+            className="w-full"
+            onClick={onDelete}
+          >
+            Excluir serviço
+          </Button>
+          <Button type="submit" className="w-full">
+            Salvar alterações
+          </Button>
+        </>)}
+      </DrawerFooter>
     </form>
   );
 }
