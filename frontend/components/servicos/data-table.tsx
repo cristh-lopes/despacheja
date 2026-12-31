@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge"
 
 import {
   Table,
@@ -70,8 +71,78 @@ import Link from "next/link";
 import { FormEdit } from "./form-edit";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "../ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  IconCircleCheckFilled,
+  IconLoader,
+  IconCircleXFilled,
+  IconClock,
+  IconTruckDelivery,
+} from "@tabler/icons-react";
 
-// Mantenha aqui o import atual do seu NewServiceModal.
+function getStatusIcon(status: Service["status"]) {
+  const iconClass = "size-4 shrink-0";
+
+  switch (status) {
+    case "DONE":
+      return (
+        <span className="flex items-center gap-2 text-green-500">
+          <IconCircleCheckFilled className={iconClass} />
+          PRONTO
+        </span>
+      );
+
+    case "PENDING":
+      return (
+        <span className="flex items-center gap-2 text-yellow-500">
+          <IconLoader className={`${iconClass}`} />
+          AGUARDANDO
+        </span>
+      );
+
+    case "INSPECTION":
+      return (
+        <span className="flex items-center gap-2 text-yellow-500">
+          <IconLoader className={`${iconClass} animate-spin`} />
+          VISTORIA
+        </span>
+      );
+
+    case "REGISTERING":
+      return (
+        <span className="flex items-center gap-2 text-yellow-500">
+          <IconLoader className={`${iconClass} animate-spin`} />
+          EMPLACAMENTO
+        </span>
+      );
+
+    case "REJECTED":
+      return (
+        <span className="flex items-center gap-2 text-red-500">
+          <IconCircleXFilled className={iconClass} />
+          RETORNOU
+        </span>
+      );
+
+    case "DELIVERED":
+      return (
+        <span className="flex items-center gap-2 text-blue-500">
+          <IconTruckDelivery className={iconClass} />
+          ENTREGUE
+        </span>
+      );
+
+    case "STARTED":
+      return (
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <IconClock className={iconClass} />
+          INICIADO
+        </span>
+      );
+
+    default:
+      return null;
+  }
+}
 
 function getColumns(
   onEdit: (service: Service) => void,
@@ -167,6 +238,15 @@ function getColumns(
           </div>
         );
       },
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => (
+        <Badge variant="outline" className="text-muted-foreground px-1.5">
+          {getStatusIcon(row.original.status)}
+        </Badge>
+      ),
     },
     {
       accessorKey: "document",
