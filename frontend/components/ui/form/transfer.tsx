@@ -65,7 +65,7 @@ export default function TransferForm() {
 
       form.reset(autoFilled);
 
-      autoCompleteForm.reset();
+      autoCompleteForm.clearErrors("files");
 
       toast.success("Dados extraídos do DAE com sucesso!");
     } catch (error) {
@@ -81,13 +81,14 @@ export default function TransferForm() {
 
   async function onSubmit({ data }: { data: ServiceTransfer }) {
     try {
-      const result = await createService(data);
+      const daeFile = autoCompleteForm.getValues("files")?.[0];
+
+      const result = await createService(data, daeFile);
 
       toast.success("Serviço cadastrado com sucesso!");
 
-      console.log("Serviço criado:", result);
-
       form.reset();
+      autoCompleteForm.reset();
     } catch (error) {
       console.error("Erro ao cadastrar serviço:", error);
 

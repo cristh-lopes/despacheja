@@ -3,7 +3,6 @@ import { toCreateServicePayload } from "../mappers/services.mapper";
 
 import type { Service } from "../types/service";
 import type {
-  AutoCompleteTransfer,
   ServiceTransfer,
 } from "@/schemas/vehicle-transfer-schema";
 
@@ -14,10 +13,24 @@ export function getServices() {
   });
 }
 
-export function createService(data: ServiceTransfer) {
+export function createService(data: ServiceTransfer, daeFile?: File) {
+  const payload = toCreateServicePayload(data);
+
+  const formData = new FormData();
+
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+
+    formData.append(key, String(value));
+  });
+
+  if (daeFile) {
+    formData.append("dae", daeFile, daeFile.name);
+  }
+
   return apiFetch<Service>("/services", {
     method: "POST",
-    body: JSON.stringify(toCreateServicePayload(data)),
+    body: formData,
   });
 }
 
