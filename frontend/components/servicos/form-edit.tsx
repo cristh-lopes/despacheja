@@ -7,6 +7,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { DrawerFooter } from "../ui/drawer";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 interface FormEditProps {
   service: Service;
@@ -15,6 +16,16 @@ interface FormEditProps {
   onCancel: () => void;
   onDelete: () => void;
 }
+
+const statusOptions = [
+  { id: "DONE", label: "Pronto" },
+  { id: "PENDING", label: "Aguardando resposta do DETRAN" },
+  { id: "INSPECTION", label: "Aguardando vistoria" },
+  { id: "REGISTERING", label: "Aguardando emplacamento" },
+  { id: "REJECTED", label: "Retornou" },
+  { id: "STARTED", label: "Iniciado" },
+  { id: "DELIVERED", label: "Entregue" },
+]
 
 export function FormEdit({
   service,
@@ -29,6 +40,7 @@ export function FormEdit({
     plate: service.plate ?? "",
     renavam: service.renavam ?? "",
     chassi: service.chassi ?? "",
+    status: service.status ?? "PENDING",
   });
 
   const isView = mode === "view";
@@ -107,6 +119,22 @@ export function FormEdit({
           }
           readOnly={isView}
         />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <Label htmlFor="status">Status</Label>
+        <Select defaultValue={formData.status}>
+          <SelectTrigger id="status" className="w-full">
+            <SelectValue placeholder="Select a status" />
+          </SelectTrigger>
+          <SelectContent>
+            {statusOptions.map((option) => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <DrawerFooter className="p-0 flex flex-col gap-2">
